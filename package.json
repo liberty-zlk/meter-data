@@ -1,0 +1,44 @@
+{
+  "name": "meterdata",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc -b && vite build",
+    "preview": "vite preview",
+    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx --fix",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@opentiny/vue": "^3.30.0",
+    "@paddleocr/paddleocr-js": "^0.4.2",
+    "@zxing/library": "^0.23.0",
+    "axios": "^1.17.0",
+    "file-saver": "^2.0.5",
+    "jszip": "^3.10.1",
+    "pinia": "^3.0.4",
+    "tesseract.js": "^7.0.0",
+    "vue": "^3.5.34",
+    "vue-router": "^4.6.4",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/file-saver": "^2.0.7",
+    "@types/node": "^24.12.3",
+    "@typescript-eslint/eslint-plugin": "^8.61.0",
+    "@typescript-eslint/parser": "^8.61.0",
+    "@vitejs/plugin-vue": "^6.0.6",
+    "@vue/tsconfig": "^0.9.1",
+    "eslint": "^10.5.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-vue": "^10.9.2",
+    "globals": "^17.6.0",
+    "prettier": "^3.8.4",
+    "typescript": "~6.0.2",
+    "vite": "^8.0.12",
+    "vue-eslint-parser": "^10.4.1",
+    "vue-tsc": "^3.2.8"
+  }
+}
