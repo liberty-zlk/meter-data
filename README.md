@@ -1,5 +1,192 @@
-# Vue 3 + TypeScript + Vite
+# 电表照片录入分类系统
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+基于 Vue 3 + Vite + TypeScript 的纯前端电表照片录入分类系统。所有数据处理在浏览器本地完成，不上传任何数据到服务器。
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+## 核心流程
+
+```
+上传电表照片 → OCR 识别资产编号 → 上传 Excel 表格 → 匹配新旧表 → 重命名导出
+```
+
+## 技术栈
+
+| 类别 | 选型 | 说明 |
+|------|------|------|
+| 框架 | Vue 3.5 + Vite 8 + TypeScript 6 | 项目基础 |
+| OCR 识别（主） | `@paddleocr/paddleocr-js` v0.4.2 | 百度浏览器端 OCR，PP-OCRv6 模型，WebGPU+Wasm 加速 |
+| OCR 识别（备用） | `tesseract.js` v5 | 纯前端 OCR 备用方案 |
+| 条形码识别 | `@zxing/library` | 浏览器端条形码识别，支持 Code 128/39/93、EAN 等 |
+| Excel 处理 | `xlsx` (SheetJS) | 支持 .xlsx / .xls / .csv 读写 |
+| 文件下载 | `file-saver` + `jszip` | 打包下载 ZIP |
+| 路由 | `vue-router` v4 | 页面路由管理 |
+| 状态管理 | `pinia` | 全局状态管理 |
+
+## 项目结构
+
+```
+src/
+├── main.ts                          # 应用入口
+├── App.vue                          # 根组件（Header + 路由出口）
+├── style.css                        # 全局样式（CSS 变量、重置）
+│
+├── components/                      # 功能组件
+│   ├── UploadArea/                  # 文件上传区域（拖拽 + 按钮）
+│   ├── MeterOCR/                    # OCR 识别（进度条 + 日志 + 结果）
+│   ├── ExcelUpload/                 # Excel 上传与数据预览
+│   ├── MatchResult/                 # 匹配结果展示与操作
+│   ├── StatusBar/                   # 通用状态栏（进度 + 提示）
+│   └── ExportPanel/                 # 导出操作（ZIP + 报表）
+│
+├── composables/                     # 组合式函数
+│   ├── useFileUpload.ts             # 通用文件上传逻辑
+│   └── useImagePreview.ts           # 图片预览逻辑
+│
+├── services/                        # 业务服务层
+│   ├── ocr.service.ts               # OCR 识别（PaddleOCR + Tesseract + ZXing）
+│   ├── excel.service.ts             # Excel 解析（SheetJS）
+│   ├── matcher.service.ts           # 新旧表匹配
+│   ├── rename.service.ts            # 文件重命名
+│   └── export.service.ts            # 导出（ZIP + Excel）
+│
+├── stores/                          # Pinia 状态
+│   ├── meter.store.ts               # 电表数据（识别结果、匹配结果）
+│   ├── ui.store.ts                  # UI 状态（加载、消息、日志）
+│   └── file.store.ts                # 文件列表
+│
+├── views/                           # 页面视图
+│   ├── HomeView.vue                 # 首页（主操作）
+│   ├── ResultView.vue               # 结果详情
+│   └── SettingsView.vue             # 设置（预留）
+│
+├── router/                          # 路由配置
+├── types/                           # TypeScript 类型定义
+├── constants/                       # 常量
+├── utils/                           # 工具函数
+└── plugins/                         # Vue 插件注册
+```
+
+## 页面布局
+
+### 首页（主操作页）
+
+桌面端两栏布局，底部可折叠日志面板：
+
+```
+┌──────────────────────────────────────────────────┐
+│  ① 上传照片  ─── ② OCR 识别  ─── ③ 上传 Excel  ─── ④ 匹配导出  │  ← 步骤指示器
+├─────────────────────┬────────────────────────────┤
+│  文件上传            │  Excel 数据               │
+│  [拖拽区域]          │  [数据预览表格]            │
+│  [上传照片] [上传Excel]│                          │
+│                     │                            │
+│  OCR 识别            │  匹配结果                  │
+│  [进度条] [开始识别]  │  [执行匹配] [结果表格]     │
+│                     │                            │
+│                     │  导出操作                   │
+│                     │  [打包下载] [导出报表] [清空] │
+├─────────────────────┴────────────────────────────┤
+│  ▼ 操作日志 (3)                                    │  ← 点击展开/收起
+│  10:30:01  ℹ️  已添加 5 张照片                     │
+│  10:30:15  ✅  IMG_001.jpg: 识别成功 [09001DY...]  │
+└──────────────────────────────────────────────────┘
+```
+
+### 结果页
+
+统计卡片 + 匹配详情表格：
+
+```
+┌────────┐ ┌────────┐ ┌────────┐ ┌────────┐
+│ 总文件  │ │ 已匹配  │ │ 未匹配  │ │ 用户数  │
+│   12   │ │   10   │ │    2   │ │    8   │
+└────────┘ └────────┘ └────────┘ └────────┘
+
+┌──────────────────────────────────────────────┐
+│ # │ 原文件名 │ 资产编号 │ 类型 │ 用户编号 │ 新文件名 │
+│ 1 │ IMG_001  │ 09001DY..│ 新表 │ 100234  │ 100234-新表 │
+│ 2 │ IMG_002  │ 03001SF..│ 旧表 │ 100234  │ 100234-旧表 │
+└──────────────────────────────────────────────┘
+```
+
+## OCR 识别策略
+
+三级识别方案（纯前端，无需 API）：
+
+1. **条形码识别**（优先）：`@zxing/library` 识别电表条形码，准确率极高
+2. **PaddleOCR.js**（主力）：PP-OCRv6 模型（3.5M 超轻量），WebGPU 加速，中文场景准确率高
+3. **Tesseract.js**（备用）：PaddleOCR 失败时使用
+
+### 资产编号格式
+
+```
+5位数字 + 2位字母 + 17位数字 = 24位
+数字前缀：09001 或 03001
+字母组合：DY、SF、SD、DD
+示例：09001DY00000021602227871
+```
+
+### 编码提取策略（4 级优先级）
+
+| 策略 | 规则 | 说明 |
+|------|------|------|
+| 策略 1 | 精确匹配 `(09001\|03001)(DY\|SF\|SD\|DD) + 17位数字` | 无需纠错，直接命中 |
+| 策略 2 | 宽松匹配 `(09001\|03001) + 任意2字母 + 17位数字` | 纠错字母 |
+| 策略 3 | 搜索 `09001`/`03001` 前缀，提取 24 位后纠错 | 文本搜索 |
+| 策略 4 | 分段组合（数字段 + 字母段合并） | 支持两个前缀 |
+
+字母纠错基于 OCR 混淆映射（如 J→D, E→Y, F→S）和编辑距离自动纠错。
+
+## 匹配规则
+
+```
+1. 资产编号 ∈ Excel 新表列  → 新表
+2. 资产编号 ∈ Excel 旧表列  → 旧表
+3. 同一照片 2 个编号分别在新旧表中 → 新旧合表
+4. 未匹配到 → 未识别
+```
+
+## 文件命名格式
+
+```
+用户编号-新表.扩展名       → 新表照片
+用户编号-旧表.扩展名       → 旧表照片
+用户编号-新旧合表.扩展名   → 新旧合照
+```
+
+## 功能分期
+
+| 阶段 | 功能 | 状态 |
+|------|------|------|
+| 第一期 | 文件上传、OCR 识别、Excel 解析、智能匹配、重命名导出 | 已完成 |
+| 第二期 | 生成报表（用户编号、旧表资产、旧表电量、新表资产、新表使用量、新封印资产、模块资产） | 开发中 |
+| 第三期 | 手机号/微信登录、Token 管理 | 规划中 |
+| 第四期 | 角色权限控制、计费策略 | 规划中 |
+
+## 开发
+
+```bash
+# 安装依赖
+npm install
+
+# 启动开发服务器
+npm run dev
+
+# 构建生产版本
+npm run build
+
+# 预览构建结果
+npm run preview
+
+# 代码检查
+npm run lint
+
+# 格式化
+npm run format
+```
+
+## 注意事项
+
+- **纯前端**：所有数据存储在浏览器内存，刷新即丢失，需及时下载
+- **OCR 首次加载**：PaddleOCR.js 首次加载含 WASM 运行时约 26MB，后续访问使用缓存
+- **批量处理**：批量照片分片处理，避免内存溢出
+- **浏览器兼容**：推荐使用 Chrome/Edge 最新版，WebGPU 加速需要浏览器支持

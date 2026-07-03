@@ -13,18 +13,18 @@ description: 电表照片录入分类系统 - Vue3+Vite 纯前端项目开发指
 
 ## 技术栈
 
-| 类别 | 选型 | 说明 |
-|------|------|------|
-| 框架 | Vue 3.5 + Vite 8 + TypeScript 6 | 项目基础 |
-| UI 组件 | `@opentiny/vue` | 轻量级 Vue3 组件库，支持响应式 |
-| OCR 识别（主） | `@paddleocr/paddleocr-js` | 百度最新浏览器端OCR，基于ONNX Runtime Web，支持WebGPU+Wasm加速，PP-OCRv5模型，准确率高 |
-| OCR 识别（备用） | `tesseract.js` v5 | 纯前端OCR备用方案，PaddleOCR失败时使用 |
-| 条形码识别 | `@zxing/library` | 浏览器端条形码识别，支持Code 128/39/93、EAN等格式 |
-| Excel 处理 | `xlsx` (SheetJS) | 支持 .xlsx / .xls / .csv 读写 |
-| 文件下载 | `file-saver` | 打包下载 ZIP |
-| 打包压缩 | `jszip` | 生成 ZIP 压缩包 |
-| 路由 | `vue-router` v4 | 页面路由管理 |
-| 状态管理 | `pinia` | 全局状态管理 |
+| 类别             | 选型                             | 说明                                                                                                     |
+| ---------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 框架             | Vue 3.5 + Vite 8 + TypeScript 6  | 项目基础                                                                                                 |
+| UI 组件          | `@opentiny/vue`                  | 轻量级 Vue3 组件库，支持响应式                                                                           |
+| OCR 识别（主）   | `@paddleocr/paddleocr-js` v0.4.2 | 百度最新浏览器端OCR，基于ONNX Runtime Web，支持WebGPU+Wasm加速，PP-OCRv6模型（3.5M超轻量，比v5更快更准） |
+| OCR 识别（备用） | `tesseract.js` v5                | 纯前端OCR备用方案，PaddleOCR失败时使用                                                                   |
+| 条形码识别       | `@zxing/library`                 | 浏览器端条形码识别，支持Code 128/39/93、EAN等格式                                                        |
+| Excel 处理       | `xlsx` (SheetJS)                 | 支持 .xlsx / .xls / .csv 读写                                                                            |
+| 文件下载         | `file-saver`                     | 打包下载 ZIP                                                                                             |
+| 打包压缩         | `jszip`                          | 生成 ZIP 压缩包                                                                                          |
+| 路由             | `vue-router` v4                  | 页面路由管理                                                                                             |
+| 状态管理         | `pinia`                          | 全局状态管理                                                                                             |
 
 ## 项目目录结构（模块化）
 
@@ -117,17 +117,12 @@ src/
 
 6. **生成报表** — 录入用户编号、旧表资产、旧表电量、新表资产、新表使用量、新封印资产、新/旧模块资产
 
-### 第三期：移动端迁移
-
-- 考虑迁移为微信小程序或 H5 APP
-- 保留现有业务逻辑层（services/composables/stores），仅替换 UI 层
-
-### 第四期：登录认证
+### 第三期：登录认证
 
 - 手机号登录、微信登录
 - Token 管理、会话保持
 
-### 第五期：权限与收费
+### 第四期：权限与收费
 
 - 角色权限控制
 - 计费策略
@@ -158,14 +153,18 @@ src/
 
 - **三级识别方案**（纯前端，无需API）：
   1. **条形码识别**（优先）：使用 `@zxing/library` 识别电表条形码，准确率极高
-  2. **PaddleOCR.js 识别**（主力）：百度最新浏览器端OCR，基于ONNX Runtime Web，PP-OCRv5模型，支持WebGPU加速，中文场景准确率远高于Tesseract.js
+  2. **PaddleOCR.js 识别**（主力）：百度最新浏览器端OCR，基于ONNX Runtime Web，PP-OCRv6模型（3.5M超轻量），支持WebGPU加速，中文场景准确率远高于Tesseract.js
   3. **Tesseract.js 识别**（备用）：PaddleOCR失败时使用，离线可用
-- **资产编号格式**：5位数字 + 2位字母 + 17位数字 = 24位（如 `09001DY00000021602227871`）
-- **编码提取策略**：
-  - 策略1：直接匹配 `09001XX17位数字` 格式
-  - 策略2：在纯字母数字文本中搜索 `09001` 开头的24位编码
-  - 策略3：分段组合（数字段 + 字母段合并）
-- **字母纠错**：基于OCR混淆映射（如 J→D, E→Y）和已知编码列表自动纠错
+- **资产编号格式**：5位数字 + 2位字母 + 17位数字 = 24位
+  - 数字前缀：`09001` 或 `03001`
+  - 字母组合：`DY`、`SF`、`SD`、`DD`
+  - 示例：`09001DY00000021602227871`、`03001SF00000021602227871`
+- **编码提取策略**（4级，按优先级）：
+  - 策略1：精确匹配 `(09001|03001)(DY|SF|SD|DD) + 17位数字`，无需纠错直接命中
+  - 策略2：宽松匹配 `(09001|03001) + 任意2字母 + 17位数字`，再纠错字母
+  - 策略3：纯文本中搜索 `09001`/`03001` 前缀，提取24位后纠错
+  - 策略4：分段组合（数字段 + 字母段合并），支持两个前缀
+- **字母纠错**：仅针对已知字母组合（DY/SF/SD/DD）进行纠错，基于OCR混淆映射（如 J→D, E→Y, F→S）和编辑距离自动纠错，纠错范围小、速度快、准确率高
 - 日志面板实时输出每个步骤的进度
 - 支持单张和批量识别
 
@@ -194,7 +193,7 @@ npm install @opentiny/vue@3 @paddleocr/paddleocr-js tesseract.js @zxing/library 
 
 ## 关键实现注意事项
 
-1. **OCR 性能**：PaddleOCR.js 首次加载模型约 26MB（WASM+模型），需提示用户；支持 Worker 模式不阻塞主线程；Tesseract.js 首次加载约 14MB
+1. **OCR 性能**：PaddleOCR.js PP-OCRv6模型约3.5M（超轻量），首次加载含WASM运行时约26MB；支持 Worker 模式不阻塞主线程；Tesseract.js 首次加载约 14MB
 2. **识别优先级**：条形码识别 → PaddleOCR.js → Tesseract.js，按顺序尝试，任一成功即返回
 3. **字母纠错**：OCR识别的字母可能有误（如 DY→JE），系统会基于混淆映射和已知编码列表自动纠错
 4. **大文件处理**：批量照片需分片处理，避免内存溢出
@@ -225,4 +224,3 @@ npm install @opentiny/vue@3 @paddleocr/paddleocr-js tesseract.js @zxing/library 
 ## 响应式布局
 
 - **PC 端（≥768px）**：左右分栏，左侧上传区，右侧日志区
-- **移动端（<768px）**：上下堆叠，卡片式布局，全宽按钮

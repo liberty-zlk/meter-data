@@ -35,7 +35,7 @@ function getMeterTypeClass(type: MeterType): string {
 
 <template>
   <div class="match-table-wrapper">
-    <div class="table-wrapper">
+    <div class="table-scroll">
       <table class="match-table">
         <thead>
           <tr>
@@ -74,8 +74,12 @@ function getMeterTypeClass(type: MeterType): string {
 <style scoped>
 .match-table-wrapper {
   overflow-x: auto;
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 6px;
+}
+
+.table-scroll {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .match-table {
@@ -85,68 +89,79 @@ function getMeterTypeClass(type: MeterType): string {
 }
 
 .match-table th {
-  background: var(--bg-light, #f9fafb);
-  padding: 10px 12px;
+  background: var(--bg-light);
+  padding: 10px 14px;
   text-align: left;
   font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
   white-space: nowrap;
-  border-bottom: 2px solid var(--border-color, #e5e7eb);
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .match-table td {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border-color, #f0f0f0);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-light);
 }
 
-.match-table tr:hover td {
-  background: var(--bg-hover, #f5f5f5);
+.match-table tbody tr {
+  transition: background var(--transition-fast);
+}
+
+.match-table tbody tr:hover td {
+  background: var(--bg-light);
+}
+
+.match-table tbody tr:last-child td {
+  border-bottom: none;
 }
 
 .row-error td {
-  background: #fef2f2 !important;
+  background: var(--danger-light) !important;
 }
 
 .col-index {
-  width: 40px;
+  width: 44px;
   text-align: center;
-  color: var(--text-secondary, #999);
+  color: var(--text-tertiary);
+  font-size: 12px;
 }
 
 .col-name {
-  max-width: 180px;
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .col-code {
-  max-width: 200px;
+  max-width: 220px;
 }
 
 .asset-code {
   display: inline-block;
-  background: #dbeafe;
-  color: #1d4ed8;
-  padding: 1px 6px;
-  border-radius: 3px;
+  background: var(--primary-light);
+  color: var(--primary-color);
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   margin-right: 4px;
+  font-family: var(--font-mono);
 }
 
 .no-code {
-  color: var(--text-secondary, #999);
+  color: var(--text-tertiary);
 }
 
 .col-type {
-  width: 80px;
+  width: 90px;
 }
 
 .type-tag {
   display: inline-block;
-  padding: 2px 8px;
+  padding: 2px 10px;
   border-radius: 10px;
   font-size: 12px;
   font-weight: 500;
@@ -168,29 +183,20 @@ function getMeterTypeClass(type: MeterType): string {
 }
 
 .tag-unknown {
-  background: #f3f4f6;
-  color: #6b7280;
+  background: #f1f5f9;
+  color: #64748b;
 }
 
 .col-user {
-  width: 100px;
+  width: 110px;
+  font-family: var(--font-mono);
+  font-size: 12px;
 }
 
 .col-new-name {
-  max-width: 180px;
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-@media (max-width: 768px) {
-  .match-table {
-    font-size: 12px;
-  }
-
-  .match-table th,
-  .match-table td {
-    padding: 6px 8px;
-  }
 }
 </style>

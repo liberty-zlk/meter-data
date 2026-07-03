@@ -14,7 +14,6 @@ const reversedLogs = computed(() => [...uiStore.logs].reverse())
 <template>
   <div class="log-panel">
     <div class="log-header">
-      <h4>📋 识别日志</h4>
       <span class="log-count">{{ uiStore.logCount }} 条</span>
       <button v-if="uiStore.logCount > 0" class="btn-clear-log" @click="uiStore.clearLogs()">
         清空
@@ -46,58 +45,49 @@ const reversedLogs = computed(() => [...uiStore.logs].reverse())
 
 <style scoped>
 .log-panel {
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  background: white;
 }
 
 .log-header {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  padding: 10px 16px;
-  background: var(--bg-light, #f9fafb);
-  border-bottom: 1px solid var(--border-color, #e5e7eb);
-}
-
-.log-header h4 {
-  font-size: 14px;
-  font-weight: 600;
-  margin: 0;
-  flex: 1;
+  padding: 8px 0;
 }
 
 .log-count {
   font-size: 12px;
-  color: var(--text-secondary, #999);
+  color: var(--text-tertiary);
 }
 
 .btn-clear-log {
   font-size: 12px;
-  color: #666;
+  color: var(--text-tertiary);
   background: none;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
   padding: 2px 8px;
   cursor: pointer;
+  transition: all var(--transition-fast);
 }
 
 .btn-clear-log:hover {
-  color: #dc2626;
-  border-color: #dc2626;
+  color: var(--danger-color);
+  border-color: var(--danger-color);
 }
 
 .log-content {
-  max-height: 300px;
+  max-height: 500px;
   overflow-y: auto;
-  padding: 8px 0;
 }
 
 .log-empty {
   text-align: center;
-  padding: 24px;
-  color: var(--text-secondary, #999);
+  padding: 32px 16px;
+  color: var(--text-tertiary);
   font-size: 13px;
 }
 
@@ -105,20 +95,21 @@ const reversedLogs = computed(() => [...uiStore.logs].reverse())
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  padding: 4px 16px;
-  font-size: 13px;
-  line-height: 1.5;
+  padding: 4px 0;
+  font-size: 12px;
+  line-height: 1.6;
 }
 
-.log-entry:hover {
-  background: var(--bg-light, #f9fafb);
+.log-entry + .log-entry {
+  border-top: 1px solid var(--border-light);
 }
 
 .log-time {
-  color: var(--text-secondary, #999);
-  font-family: monospace;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 11px;
+  flex-shrink: 0;
 }
 
 .log-level {
@@ -128,17 +119,18 @@ const reversedLogs = computed(() => [...uiStore.logs].reverse())
 .log-message {
   flex: 1;
   word-break: break-all;
+  color: var(--text-secondary);
 }
 
 .log-error .log-message {
-  color: #dc2626;
+  color: var(--danger-color);
 }
 
 .log-success .log-message {
-  color: #059669;
+  color: var(--success-color);
 }
 
 .log-warn .log-message {
-  color: #d97706;
+  color: var(--warning-color);
 }
 </style>

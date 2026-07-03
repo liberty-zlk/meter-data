@@ -75,24 +75,25 @@ function getPreviewRows() {
 }
 
 .preview-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   margin-bottom: 8px;
   display: flex;
   align-items: center;
   gap: 8px;
+  color: var(--text-secondary);
 }
 
 .total-hint {
   font-weight: normal;
   font-size: 12px;
-  color: var(--text-secondary, #999);
+  color: var(--text-tertiary);
 }
 
 .table-wrapper {
   overflow-x: auto;
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 6px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
 }
 
 .preview-table {
@@ -102,21 +103,33 @@ function getPreviewRows() {
 }
 
 .preview-table th {
-  background: var(--bg-light, #f9fafb);
+  background: var(--bg-light);
   padding: 8px 12px;
   text-align: left;
   font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
   white-space: nowrap;
-  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .preview-table td {
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--border-color, #f0f0f0);
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border-light);
   white-space: nowrap;
 }
 
-.preview-table tr:hover td {
-  background: var(--bg-hover, #f5f5f5);
+.preview-table tbody tr {
+  transition: background var(--transition-fast);
+}
+
+.preview-table tbody tr:hover td {
+  background: var(--bg-light);
+}
+
+.preview-table tbody tr:last-child td {
+  border-bottom: none;
 }
 </style>

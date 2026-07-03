@@ -1,52 +1,66 @@
 /**
  * 全局样式
- * CSS 变量、重置样式、响应式基础
+ * CSS 变量、重置样式 — 桌面端优先
  */
 
 /* CSS 变量 */
 :root {
-  /* 颜色 */
-  --primary-color: #0070f3;
-  --primary-hover: #0060df;
-  --primary-light: #e8f0fe;
+  /* 主色 — 更深邃的蓝 */
+  --primary-color: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-light: #eff6ff;
+  --primary-dark: #1e40af;
 
-  --success-color: #10b981;
-  --success-hover: #059669;
+  --success-color: #059669;
+  --success-hover: #047857;
+  --success-light: #ecfdf5;
 
-  --warning-color: #f59e0b;
+  --warning-color: #d97706;
+  --warning-light: #fffbeb;
+
   --danger-color: #dc2626;
+  --danger-light: #fef2f2;
 
   /* 文字 */
-  --text-primary: #1a1a1a;
-  --text-secondary: #6b7280;
-  --text-disabled: #9ca3af;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-tertiary: #94a3b8;
+  --text-disabled: #cbd5e1;
 
   /* 背景 */
-  --bg-page: #f0f2f5;
-  --bg-light: #f9fafb;
-  --bg-hover: #f5f5f5;
+  --bg-page: #f1f5f9;
+  --bg-light: #f8fafc;
+  --bg-hover: #f1f5f9;
   --bg-white: #ffffff;
+  --bg-elevated: #ffffff;
 
   /* 边框 */
-  --border-color: #e5e7eb;
-  --border-light: #f0f0f0;
+  --border-color: #e2e8f0;
+  --border-light: #f1f5f9;
 
   /* 圆角 */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
-  /* 阴影 */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 1px 3px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.1);
+  /* 阴影 — 更有层次感 */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
 
   /* 字体 */
   --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial,
     sans-serif;
-  --font-mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+
+  /* 过渡 */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.2s ease;
+  --transition-slow: 0.3s ease;
 }
 
 /* 全局重置 */
@@ -112,12 +126,12 @@ code {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d1d5db;
+  background: #cbd5e1;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
+  background: #94a3b8;
 }
 
 /* 通用工具类 */
@@ -129,16 +143,3 @@ code {
 .mt-2 { margin-top: 16px; }
 .mb-1 { margin-bottom: 8px; }
 .mb-2 { margin-bottom: 16px; }
-
-/* 响应式隐藏 */
-@media (max-width: 576px) {
-  .hide-xs { display: none !important; }
-}
-
-@media (max-width: 768px) {
-  .hide-sm { display: none !important; }
-}
-
-@media (min-width: 769px) {
-  .show-xs-only { display: none !important; }
-}

@@ -9,7 +9,14 @@ import { useMeterStore } from '../../stores/meter.store'
 import { useFileStore } from '../../stores/file.store'
 import StatusBar from '../StatusBar/StatusBar.vue'
 
-const { isRecognizing, currentStage, completedCount, totalFiles, overallProgress, startRecognition } = useOCR()
+const {
+  isRecognizing,
+  currentStage,
+  completedCount,
+  totalFiles,
+  overallProgress,
+  startRecognition,
+} = useOCR()
 const meterStore = useMeterStore()
 const fileStore = useFileStore()
 
@@ -32,7 +39,7 @@ function getStatusConfig() {
       progress: 100,
       statusText: `识别完成：${successCount}/${meterStore.totalCount} 张照片成功识别到资产编号`,
       showProgress: true,
-      status: successCount > 0 ? 'success' as const : 'error' as const,
+      status: successCount > 0 ? ('success' as const) : ('error' as const),
     }
   }
   return {
@@ -55,14 +62,14 @@ function getStatusConfig() {
         :disabled="!fileStore.hasImages || isRecognizing"
         @click="startRecognition"
       >
-        {{ isRecognizing ? '识别中...' : '🔍 开始识别' }}
+        {{ isRecognizing ? '识别中...' : '开始识别' }}
       </button>
       <button
         v-if="meterStore.hasRecognition"
         class="btn btn-secondary"
         @click="showLogs = !showLogs"
       >
-        {{ showLogs ? '📋 隐藏日志' : '📋 查看日志' }}
+        {{ showLogs ? '隐藏日志' : '查看日志' }}
       </button>
       <span v-if="isRecognizing" class="ocr-hint">
         正在尝试多种条形码识别策略（预处理、多区域扫描、旋转识别等）
@@ -82,7 +89,9 @@ function getStatusConfig() {
           class="log-file-section"
         >
           <div class="log-file-title">
-            <span :class="{ success: result.assetCodes.length > 0, error: result.status === 'error' }">
+            <span
+              :class="{ success: result.assetCodes.length > 0, error: result.status === 'error' }"
+            >
               {{ result.originalName }}
             </span>
             <span v-if="result.assetCodes.length > 0" class="log-codes">
@@ -97,7 +106,7 @@ function getStatusConfig() {
               :class="{
                 'log-success': log.includes('✅'),
                 'log-error': log.includes('❌'),
-                'log-warn': log.includes('⚠️')
+                'log-warn': log.includes('⚠️'),
               }"
             >
               {{ log }}
@@ -119,9 +128,15 @@ function getStatusConfig() {
         >
           <span class="result-name" :title="result.originalName">{{ result.originalName }}</span>
           <div class="result-codes">
-            <span v-if="result.assetCodes.length > 0" class="codes">
-              <code v-for="code in result.assetCodes" :key="code">{{ code }}</code>
-            </span>
+            <template v-if="result.assetCodes.length > 0">
+              <code
+                v-for="code in result.assetCodes"
+                :key="code"
+                class="asset-code"
+                :title="code"
+                >{{ code }}</code
+              >
+            </template>
             <span v-else-if="result.status === 'error'" class="no-code error">识别失败</span>
             <span v-else class="no-code">未识别</span>
           </div>
@@ -139,20 +154,21 @@ function getStatusConfig() {
 .ocr-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 16px;
-  flex-wrap: wrap;
 }
 
 .btn {
   display: inline-flex;
   align-items: center;
-  padding: 8px 20px;
-  border-radius: 6px;
+  gap: 6px;
+  padding: 8px 18px;
+  border-radius: var(--radius-md);
   font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
   border: none;
-  transition: all 0.2s;
+  transition: all var(--transition-fast);
 }
 
 .btn:disabled {
@@ -161,48 +177,52 @@ function getStatusConfig() {
 }
 
 .btn-primary {
-  background: var(--primary-color, #0070f3);
+  background: var(--primary-color);
   color: white;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--primary-hover, #0060df);
+  background: var(--primary-hover);
 }
 
 .btn-secondary {
-  background: #6b7280;
-  color: white;
+  background: var(--bg-light);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
 }
 
 .btn-secondary:hover {
-  background: #4b5563;
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .btn-close {
   background: transparent;
-  color: #6b7280;
+  color: var(--text-tertiary);
   padding: 4px 8px;
-  font-size: 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 4px;
+  font-size: 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
 }
 
 .btn-close:hover {
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--bg-light);
+  color: var(--text-primary);
 }
 
 .ocr-hint {
   font-size: 12px;
-  color: var(--text-secondary, #999);
+  color: var(--text-tertiary);
 }
 
 /* 日志面板 */
 .log-panel {
   margin-bottom: 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-white);
   overflow: hidden;
 }
 
@@ -210,14 +230,14 @@ function getStatusConfig() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  background: #f9fafb;
-  border-bottom: 1px solid #e5e7eb;
+  padding: 10px 14px;
+  background: var(--bg-light);
+  border-bottom: 1px solid var(--border-light);
 }
 
 .log-header h4 {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -228,9 +248,9 @@ function getStatusConfig() {
 }
 
 .log-file-section {
-  margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-light);
 }
 
 .log-file-section:last-child {
@@ -243,57 +263,57 @@ function getStatusConfig() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   font-weight: 600;
   font-size: 13px;
 }
 
 .log-file-title .success {
-  color: #10b981;
+  color: var(--success-color);
 }
 
 .log-file-title .error {
-  color: #dc2626;
+  color: var(--danger-color);
 }
 
 .log-codes {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--primary-light);
+  color: var(--primary-color);
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 .log-file-logs {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .log-line {
   font-size: 12px;
-  padding: 4px 8px;
-  background: #f9fafb;
-  border-radius: 4px;
-  font-family: monospace;
+  padding: 3px 8px;
+  background: var(--bg-light);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
   word-break: break-all;
   line-height: 1.5;
 }
 
 .log-line.log-success {
-  background: #ecfdf5;
-  color: #059669;
+  background: var(--success-light);
+  color: var(--success-color);
 }
 
 .log-line.log-error {
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--danger-light);
+  color: var(--danger-color);
 }
 
 .log-line.log-warn {
-  background: #fffbeb;
-  color: #d97706;
+  background: var(--warning-light);
+  color: var(--warning-color);
 }
 
 /* 识别结果概览 */
@@ -302,95 +322,67 @@ function getStatusConfig() {
 }
 
 .results-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   margin-bottom: 8px;
+  color: var(--text-secondary);
 }
 
 .results-grid {
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 
 .result-item {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  background: var(--bg-light, #f9fafb);
-  border-radius: 4px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 12px;
+  background: var(--bg-light);
+  border-radius: var(--radius-sm);
   font-size: 13px;
-  border-left: 3px solid #e5e7eb;
+  border-left: 3px solid var(--border-color);
 }
 
 .result-item.success {
-  border-left-color: var(--success-color, #10b981);
+  border-left-color: var(--success-color);
 }
 
 .result-item.error {
-  border-left-color: #dc2626;
+  border-left-color: var(--danger-color);
 }
 
 .result-name {
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  min-width: 100px;
+  color: var(--text-primary);
+  font-weight: 500;
 }
 
 .result-codes {
-  flex-shrink: 0;
-}
-
-.codes {
   display: flex;
-  gap: 4px;
   flex-wrap: wrap;
+  gap: 4px;
 }
 
-.codes code {
-  background: #dbeafe;
-  color: #1d4ed8;
-  padding: 1px 6px;
-  border-radius: 3px;
-  font-size: 12px;
+.asset-code {
+  background: var(--primary-light);
+  color: var(--primary-color);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  word-break: break-all;
+  line-height: 1.4;
 }
 
 .no-code {
-  color: var(--text-secondary, #999);
+  color: var(--text-tertiary);
   font-size: 12px;
 }
 
 .no-code.error {
-  color: #dc2626;
-}
-
-@media (max-width: 576px) {
-  .ocr-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .btn {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .ocr-hint {
-    text-align: center;
-  }
-
-  .result-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-
-  .log-file-title {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
+  color: var(--danger-color);
 }
 </style>
