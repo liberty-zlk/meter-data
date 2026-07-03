@@ -77,7 +77,7 @@ function resetAll() {
         :disabled="!meterStore.hasMatch || isExporting"
         @click="downloadZip"
       >
-        {{ isExporting ? '打包中...' : '📦 打包下载照片' }}
+        {{ isExporting ? '打包中...' : '打包下载照片' }}
       </button>
 
       <button
@@ -85,16 +85,16 @@ function resetAll() {
         :disabled="!meterStore.hasMatch"
         @click="downloadReport"
       >
-        📊 导出报表
+        导出报表
       </button>
 
       <button class="btn btn-danger" @click="resetAll">
-        🗑️ 清空重置
+        清空重置
       </button>
     </div>
 
     <p class="export-hint" v-if="meterStore.hasMatch">
-      💡 打包下载会将所有识别到的照片按"用户编号-类型"格式重命名后压缩为 ZIP 文件
+      打包下载会将所有识别到的照片按"用户编号-类型"格式重命名后压缩为 ZIP 文件
     </p>
   </div>
 </template>
@@ -106,20 +106,20 @@ function resetAll() {
 
 .export-actions {
   display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .btn {
   display: inline-flex;
   align-items: center;
-  padding: 10px 24px;
-  border-radius: 6px;
+  gap: 6px;
+  padding: 9px 20px;
+  border-radius: var(--radius-md);
   font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
   border: none;
-  transition: all 0.2s;
-  font-weight: 500;
+  transition: all var(--transition-fast);
 }
 
 .btn:disabled {
@@ -128,47 +128,40 @@ function resetAll() {
 }
 
 .btn-success {
-  background: var(--success-color, #10b981);
+  background: var(--success-color);
   color: white;
 }
 
 .btn-success:hover:not(:disabled) {
-  background: var(--success-hover, #059669);
+  background: var(--success-hover);
 }
 
 .btn-secondary {
-  background: var(--primary-color, #0070f3);
+  background: var(--primary-color);
   color: white;
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--primary-hover, #0060df);
+  background: var(--primary-hover);
 }
 
 .btn-danger {
-  background: white;
-  color: #dc2626;
-  border: 1px solid #dc2626;
+  background: var(--bg-white);
+  color: var(--danger-color);
+  border: 1px solid var(--danger-color);
 }
 
 .btn-danger:hover {
-  background: #fef2f2;
+  background: var(--danger-light);
 }
 
 .export-hint {
   margin-top: 12px;
   font-size: 12px;
-  color: var(--text-secondary, #999);
-}
-
-@media (max-width: 576px) {
-  .export-actions {
-    flex-direction: column;
-  }
-
-  .btn {
-    width: 100%;
-    justify-content: center;
-  }
+  color: var(--text-tertiary);
+  padding: 8px 12px;
+  background: var(--bg-light);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
 }
 </style>

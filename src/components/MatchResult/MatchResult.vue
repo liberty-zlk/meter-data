@@ -111,14 +111,14 @@ function getStatusConfig() {
         :disabled="!canMatch || meterStore.hasMatch"
         @click="doMatch"
       >
-        🔗 执行匹配
+        执行匹配
       </button>
       <button
         v-if="meterStore.hasMatch"
         class="btn btn-outline"
         @click="meterStore.clearMatch()"
       >
-        🔄 重新匹配
+        重新匹配
       </button>
     </div>
 
@@ -137,19 +137,21 @@ function getStatusConfig() {
 
 .match-actions {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 16px;
 }
 
 .btn {
   display: inline-flex;
   align-items: center;
-  padding: 8px 20px;
-  border-radius: 6px;
+  gap: 6px;
+  padding: 8px 18px;
+  border-radius: var(--radius-md);
   font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
   border: none;
-  transition: all 0.2s;
+  transition: all var(--transition-fast);
 }
 
 .btn:disabled {
@@ -158,22 +160,22 @@ function getStatusConfig() {
 }
 
 .btn-primary {
-  background: var(--primary-color, #0070f3);
+  background: var(--primary-color);
   color: white;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--primary-hover, #0060df);
+  background: var(--primary-hover);
 }
 
 .btn-outline {
-  background: white;
-  color: var(--primary-color, #0070f3);
-  border: 1px solid var(--primary-color, #0070f3);
+  background: var(--bg-white);
+  color: var(--primary-color);
+  border: 1px solid var(--primary-color);
 }
 
 .btn-outline:hover {
-  background: #f0f7ff;
+  background: var(--primary-light);
 }
 
 .match-table-section {
@@ -181,8 +183,9 @@ function getStatusConfig() {
 }
 
 .section-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+  color: var(--text-secondary);
 }
 </style>

@@ -1,149 +1,178 @@
 /**
  * 电表资产编号识别服务
- * 
+ *
  * 识别策略（纯前端，无需API）：
- * 1. PaddleOCR.js（百度最新浏览器端OCR，准确率高）
+ * 1. PaddleOCR.js（百度最新浏览器端OCR，PP-OCRv6模型，更快更准）
  * 2. Tesseract.js（备用，离线可用）
- * 
+ *
  * 资产编号格式：5位数字 + 2位字母 + 17位数字 = 24位
+ * 数字前缀：09001 或 03001
+ * 字母组合：DY、SF、SD、DD
  * 示例：09001DY00000021602227871
+ *
+ * 模块资产编号格式：09001EM + 17位数字 = 24位（一般新表才有）
  */
 
 import { BrowserMultiFormatReader } from '@zxing/library'
 
 const barcodeReader = new BrowserMultiFormatReader()
 
-// ==================== 字母纠错器 ====================
+// ==================== 已知规则常量 ====================
 
-class LetterCorrector {
-  static readonly CONFUSION_MAP: Record<string, string[]> = {
-    'J': ['D', 'I', 'L', 'J'],
-    'E': ['F', 'B', 'E', 'Y'],
-    'D': ['D', 'J', 'O', 'P'],
-    'Y': ['Y', 'V', 'E', 'X'],
-    'C': ['C', 'G', 'O', 'Q'],
-    'G': ['G', 'C', 'O', 'Q'],
-    'O': ['O', 'D', 'Q', 'C'],
-    'I': ['I', 'J', 'L', 'T'],
-    'L': ['L', 'I', 'J', 'T'],
-    'B': ['B', 'E', 'R'],
-    'V': ['V', 'Y', 'U'],
-    'U': ['U', 'V', 'W'],
-    'W': ['W', 'U', 'V'],
-    'H': ['H', 'A', 'N'],
-    'A': ['A', 'H', 'N'],
-    'N': ['N', 'H', 'A'],
-    'T': ['T', 'I', 'L'],
-    'P': ['P', 'D', 'F'],
-    'F': ['F', 'E', 'P'],
-    'R': ['R', 'B', 'K'],
-    'K': ['K', 'R', 'X'],
-    'X': ['X', 'K', 'Y'],
-    'Q': ['Q', 'O', 'G'],
+/** 已知的数字前缀（前5位） */
+const KNOWN_PREFIXES = ['09001', '03001'] as const
+
+/** 宽松正则：09001|03001 + 2位字母 + 17位数字（用于初步筛选） */
+const LOOSE_CODE_PATTERN = /^(09001|03001)[A-Za-z]{2}\d{17}$/i
+
+/** 模块资产编号正则：09001EM + 17位数字 = 24位 */
+const MODULE_CODE_PATTERN = /^09001EM\d{17}$/i
+
+// ==================== 编码提取器 ====================
+
+class CodeExtractor {
+  /** 判断是否为模块资产编号（09001EM开头） */
+  private static isModuleCode(code: string): boolean {
+    return MODULE_CODE_PATTERN.test(code)
   }
 
-  static readonly KNOWN_LETTER_CODES = [
-    'DY', 'DA', 'DB', 'DC', 'DD', 'DE', 'DF', 'DG', 'DH',
-    'DI', 'DJ', 'DK', 'DL', 'DM', 'DN', 'DO', 'DP', 'DQ', 'DR',
-    'DS', 'DT', 'DU', 'DV', 'DW', 'DX', 'DZ',
-    'AY', 'BY', 'CY', 'EY', 'FY', 'GY', 'HY', 'IY', 'JY', 'KY',
-    'LY', 'MY', 'NY', 'OY', 'PY', 'QY', 'RY', 'SY', 'TY', 'UY',
-    'VY', 'WY', 'XY', 'YY', 'ZY',
-    'CA', 'CB', 'CC', 'CD', 'CE', 'CF', 'CG', 'CH',
-  ]
+  /**
+   * 提取所有资产编号（一张照片可能有新旧2个电表）
+   * 排除模块资产编号（09001EM开头），由 extractModuleCodes 单独提取
+   */
+  static extractAll(text: string): string[] {
+    const cleaned = text
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    console.log('[编码提取] 原始文本:', cleaned)
 
-  static correctLetters(letters: string): string {
-    const upper = letters.toUpperCase()
-    if (LetterCorrector.KNOWN_LETTER_CODES.includes(upper)) return upper
+    const found = new Set<string>()
 
-    if (upper.length === 2) {
-      const c1Opts = LetterCorrector.CONFUSION_MAP[upper[0]] || [upper[0]]
-      const c2Opts = LetterCorrector.CONFUSION_MAP[upper[1]] || [upper[1]]
-      for (const c1 of c1Opts) {
-        for (const c2 of c2Opts) {
-          if (LetterCorrector.KNOWN_LETTER_CODES.includes(c1 + c2)) {
-            console.log('[字母纠错]', upper, '→', c1 + c2)
-            return c1 + c2
+    // 策略1: 精确匹配 — (09001|03001) + 已知字母(DY/SF/SD/DD) + 17位数字
+    const strictPattern = /(09001|03001)(DY|SF|SD|DD)\d{17}/gi
+    const strictMatches = cleaned.match(strictPattern)
+    if (strictMatches) {
+      for (const m of strictMatches) {
+        const upper = m.toUpperCase()
+        if (!CodeExtractor.isModuleCode(upper)) {
+          found.add(upper)
+        }
+      }
+    }
+
+    // 策略2: 宽松匹配 — (09001|03001) + 任意2位字母 + 17位数字（排除模块编号）
+    const loosePattern = /(09001|03001)[A-Za-z]{2}\d{17}/gi
+    const looseMatches = cleaned.match(loosePattern)
+    if (looseMatches) {
+      for (const m of looseMatches) {
+        const upper = m.toUpperCase()
+        if (!CodeExtractor.isModuleCode(upper)) {
+          found.add(upper)
+        }
+      }
+    }
+
+    // 策略3: 逐行搜索已知前缀（避免跨行错误拼接）
+    const lines = text.split(/[\r\n]+/)
+    for (const line of lines) {
+      const lineClean = line.replace(/[^0-9A-Za-z]/g, '')
+      for (const prefix of KNOWN_PREFIXES) {
+        const re = new RegExp(prefix, 'g')
+        let m
+        while ((m = re.exec(lineClean)) !== null) {
+          if (m.index + 24 <= lineClean.length) {
+            const candidate = lineClean.substring(m.index, m.index + 24).toUpperCase()
+            if (LOOSE_CODE_PATTERN.test(candidate) && !CodeExtractor.isModuleCode(candidate)) {
+              found.add(candidate)
+            }
           }
         }
       }
     }
 
-    let best = upper, minDist = Infinity
-    for (const known of LetterCorrector.KNOWN_LETTER_CODES) {
-      const d = LetterCorrector.editDistance(upper, known)
-      if (d < minDist) { minDist = d; best = known }
-    }
-    if (minDist <= 1) return best
-    return upper
-  }
-
-  static editDistance(a: string, b: string): number {
-    const m = a.length, n = b.length
-    const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0))
-    for (let i = 0; i <= m; i++) dp[i][0] = i
-    for (let j = 0; j <= n; j++) dp[0][j] = j
-    for (let i = 1; i <= m; i++)
-      for (let j = 1; j <= n; j++)
-        dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])
-    return dp[m][n]
-  }
-
-  static correctCode(code: string): string {
-    if (code.length !== 24) return code
-    const p1 = code.substring(0, 5), lt = code.substring(5, 7), p3 = code.substring(7)
-    return p1 + LetterCorrector.correctLetters(lt) + p3
-  }
-}
-
-// ==================== 编码提取器 ====================
-
-class CodeExtractor {
-  static extract(text: string): string | null {
-    const cleaned = text.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim()
-    console.log('[编码提取] 原始文本:', cleaned)
-
-    // 策略1: 直接匹配 09001XX17位数字
-    const pattern = /09001[A-Za-z]{2}\d{17}/gi
-    const matches = cleaned.match(pattern) || []
-    if (matches.length > 0) {
-      const candidate = matches[0]!.toUpperCase()
-      console.log('[编码提取] 策略1成功:', candidate)
-      return candidate
-    }
-
-    // 策略2: 在纯字母数字文本中搜索09001开头
-    const alphaNum = cleaned.replace(/[^0-9A-Za-z]/g, '')
-    const re = /09001/g
-    let m
-    while ((m = re.exec(alphaNum)) !== null) {
-      if (m.index + 24 <= alphaNum.length) {
-        const candidate = alphaNum.substring(m.index, m.index + 24).toUpperCase()
-        if (/^09001[A-Z]{2}\d{17}$/.test(candidate)) {
-          console.log('[编码提取] 策略2成功:', candidate)
-          return candidate
+    // 策略4: 逐行分段组合（仅在单行内组合数字段和字母段）
+    for (const line of lines) {
+      const tokens = line
+        .replace(/[^0-9A-Za-z]/g, ' ')
+        .split(/\s+/)
+        .filter(t => t.trim())
+      let allDigits = '',
+        letters = ''
+      for (const token of tokens) {
+        if (/^\d+$/.test(token)) allDigits += token
+        else if (/^[A-Za-z]{1,4}$/i.test(token)) letters += token.toUpperCase()
+      }
+      if (allDigits.length >= 22 && letters.length >= 2) {
+        for (const prefix of KNOWN_PREFIXES) {
+          if (allDigits.startsWith(prefix)) {
+            const remaining = allDigits.substring(5)
+            const combined = prefix + letters.substring(0, 2) + remaining.substring(0, 17)
+            if (
+              combined.length === 24 &&
+              LOOSE_CODE_PATTERN.test(combined) &&
+              !CodeExtractor.isModuleCode(combined)
+            ) {
+              found.add(combined)
+            }
+          }
         }
       }
     }
 
-    // 策略3: 分段组合
-    const tokens = cleaned.replace(/[^0-9A-Za-z]/g, ' ').split(/\s+/).filter(t => t.trim())
-    let allDigits = '', letters = ''
-    for (const token of tokens) {
-      if (/^\d+$/.test(token)) allDigits += token
-      else if (/^[A-Za-z]{1,4}$/i.test(token)) letters += token.toUpperCase()
+    const results = [...found]
+    if (results.length > 0) {
+      console.log('[编码提取] 提取到', results.length, '个资产编号:', results)
+    } else {
+      console.log('[编码提取] 未找到有效编码')
     }
-    if (allDigits.length >= 22 && letters.length >= 2) {
-      const remaining = allDigits.replace(/^09001/, '')
-      const combined = '09001' + letters.substring(0, 2) + remaining.substring(0, 17)
-      if (combined.length === 24 && /^09001[A-Z]{2}\d{17}$/.test(combined)) {
-        console.log('[编码提取] 策略3成功:', combined)
-        return combined
+    return results
+  }
+
+  /** 提取第一个资产编号（兼容旧调用） */
+  static extract(text: string): string | null {
+    const all = CodeExtractor.extractAll(text)
+    return all.length > 0 ? all[0]! : null
+  }
+
+  /** 提取模块资产编号（09001EM开头 + 17位数字 = 24位，一般新表才有） */
+  static extractModuleCodes(text: string): string[] {
+    const cleaned = text
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    const found = new Set<string>()
+
+    // 精确匹配：09001EM + 17位数字
+    const modulePattern = /09001EM\d{17}/gi
+    const matches = cleaned.match(modulePattern)
+    if (matches) {
+      for (const m of matches) {
+        found.add(m.toUpperCase())
       }
     }
 
-    console.log('[编码提取] 未找到有效编码')
-    return null
+    // 逐行搜索前缀 09001EM（处理OCR将EM拆开或粘连的情况）
+    const lines = text.split(/[\r\n]+/)
+    for (const line of lines) {
+      const lineClean = line.replace(/[^0-9A-Za-z]/g, '')
+      const re = /09001[A-Za-z]{2}/gi
+      let m
+      while ((m = re.exec(lineClean)) !== null) {
+        if (m.index + 24 <= lineClean.length) {
+          const candidate = lineClean.substring(m.index, m.index + 24).toUpperCase()
+          if (MODULE_CODE_PATTERN.test(candidate)) {
+            found.add(candidate)
+          }
+        }
+      }
+    }
+
+    const results = [...found]
+    if (results.length > 0) {
+      console.log('[模块编码提取] 提取到', results.length, '个模块资产编号:', results)
+    }
+    return results
   }
 }
 
@@ -205,7 +234,7 @@ class PaddleOCREngine {
 
         const ocr = await PaddleOCR.create({
           lang: 'ch',
-          ocrVersion: 'PP-OCRv5',
+          ocrVersion: 'PP-OCRv6',
           worker: true,
           ortOptions: {
             backend: 'auto',
@@ -287,13 +316,18 @@ class TesseractEngine {
 // ==================== 主识别函数 ====================
 
 /**
- * 识别电表照片中的资产编号
+ * 识别电表照片中的资产编号和模块资产编号
  */
 export async function recognizeMeterFromImage(
   image: File,
   onProgress?: (progress: number, stage: string) => void
-): Promise<{ assetCodes: string[]; rawText: string; valid: boolean; message: string }> {
-
+): Promise<{
+  assetCodes: string[]
+  moduleAssetCodes: string[]
+  rawText: string
+  valid: boolean
+  message: string
+}> {
   console.log('[识别] 开始识别:', image.name)
   onProgress?.(0, '正在识别...')
 
@@ -309,11 +343,29 @@ export async function recognizeMeterFromImage(
 
     if (barcodeResult) {
       const cleaned = barcodeResult.toUpperCase().replace(/\s/g, '')
-      if (/^09001[A-Z]{2}\d{17}$/.test(cleaned)) {
-        const corrected = LetterCorrector.correctCode(cleaned)
+      // 先判断是否为模块资产编号
+      if (MODULE_CODE_PATTERN.test(cleaned)) {
+        ImageProcessor.revokeImage(imgElement)
+        onProgress?.(100, '条形码识别到模块资产编号')
+        return {
+          assetCodes: [],
+          moduleAssetCodes: [cleaned],
+          rawText: `条形码(模块): ${cleaned}`,
+          valid: true,
+          message: '条形码识别到模块资产编号',
+        }
+      }
+      // 再判断是否为资产编号
+      if (LOOSE_CODE_PATTERN.test(cleaned)) {
         ImageProcessor.revokeImage(imgElement)
         onProgress?.(100, '条形码识别成功')
-        return { assetCodes: [corrected], rawText: `条形码: ${corrected}`, valid: true, message: '条形码识别成功' }
+        return {
+          assetCodes: [cleaned],
+          moduleAssetCodes: [],
+          rawText: `条形码: ${cleaned}`,
+          valid: true,
+          message: '条形码识别成功',
+        }
       }
     }
 
@@ -322,12 +374,24 @@ export async function recognizeMeterFromImage(
     try {
       const paddleText = await PaddleOCREngine.recognize(image)
       if (paddleText.trim()) {
-        const code = CodeExtractor.extract(paddleText)
-        if (code) {
-          const corrected = LetterCorrector.correctCode(code)
+        const codes = CodeExtractor.extractAll(paddleText)
+        const moduleCodes = CodeExtractor.extractModuleCodes(paddleText)
+        if (codes.length > 0 || moduleCodes.length > 0) {
           ImageProcessor.revokeImage(imgElement)
-          onProgress?.(100, 'PaddleOCR识别成功')
-          return { assetCodes: [corrected], rawText: `PaddleOCR: ${corrected}`, valid: true, message: 'PaddleOCR识别成功' }
+          const parts: string[] = []
+          if (codes.length > 0) parts.push(`资产编号: ${codes.join(', ')}`)
+          if (moduleCodes.length > 0) parts.push(`模块编号: ${moduleCodes.join(', ')}`)
+          onProgress?.(100, `PaddleOCR识别成功`)
+          return {
+            assetCodes: codes,
+            moduleAssetCodes: moduleCodes,
+            rawText: `PaddleOCR: ${parts.join('; ')}`,
+            valid: codes.length > 0,
+            message:
+              codes.length > 0
+                ? `PaddleOCR识别成功，发现${codes.length}个资产编号${moduleCodes.length > 0 ? `，${moduleCodes.length}个模块编号` : ''}`
+                : `PaddleOCR发现${moduleCodes.length}个模块资产编号`,
+          }
         }
       }
     } catch (error) {
@@ -341,11 +405,23 @@ export async function recognizeMeterFromImage(
     ImageProcessor.revokeImage(imgElement)
 
     if (tesseractText.trim()) {
-      const code = CodeExtractor.extract(tesseractText)
-      if (code) {
-        const corrected = LetterCorrector.correctCode(code)
-        onProgress?.(100, '离线OCR识别成功')
-        return { assetCodes: [corrected], rawText: `离线OCR: ${corrected}`, valid: true, message: '离线OCR识别成功' }
+      const codes = CodeExtractor.extractAll(tesseractText)
+      const moduleCodes = CodeExtractor.extractModuleCodes(tesseractText)
+      if (codes.length > 0 || moduleCodes.length > 0) {
+        const parts: string[] = []
+        if (codes.length > 0) parts.push(`资产编号: ${codes.join(', ')}`)
+        if (moduleCodes.length > 0) parts.push(`模块编号: ${moduleCodes.join(', ')}`)
+        onProgress?.(100, `离线OCR识别成功`)
+        return {
+          assetCodes: codes,
+          moduleAssetCodes: moduleCodes,
+          rawText: `离线OCR: ${parts.join('; ')}`,
+          valid: codes.length > 0,
+          message:
+            codes.length > 0
+              ? `离线OCR识别成功，发现${codes.length}个资产编号${moduleCodes.length > 0 ? `，${moduleCodes.length}个模块编号` : ''}`
+              : `离线OCR发现${moduleCodes.length}个模块资产编号`,
+        }
       }
     }
 
@@ -353,16 +429,22 @@ export async function recognizeMeterFromImage(
     onProgress?.(100, '识别失败')
     return {
       assetCodes: [],
+      moduleAssetCodes: [],
       rawText: tesseractText.substring(0, 200),
       valid: false,
       message: '识别失败：未找到符合条件的资产编号（5位数字+2位字母+17位数字）',
     }
-
   } catch (error) {
     if (imgElement) ImageProcessor.revokeImage(imgElement)
     const errorMsg = error instanceof Error ? error.message : '未知错误'
     console.error('[识别] 异常:', error)
-    return { assetCodes: [], rawText: errorMsg, valid: false, message: `识别失败: ${errorMsg}` }
+    return {
+      assetCodes: [],
+      moduleAssetCodes: [],
+      rawText: errorMsg,
+      valid: false,
+      message: `识别失败: ${errorMsg}`,
+    }
   }
 }
 
@@ -373,8 +455,24 @@ export async function recognizeMetersBatch(
   images: File[],
   onFileProgress?: (current: number, total: number) => void,
   onImageProgress?: (progress: number, stage: string) => void
-): Promise<Array<{ file: File; assetCodes: string[]; rawText: string; valid: boolean; message: string }>> {
-  const results: Array<{ file: File; assetCodes: string[]; rawText: string; valid: boolean; message: string }> = []
+): Promise<
+  Array<{
+    file: File
+    assetCodes: string[]
+    moduleAssetCodes: string[]
+    rawText: string
+    valid: boolean
+    message: string
+  }>
+> {
+  const results: Array<{
+    file: File
+    assetCodes: string[]
+    moduleAssetCodes: string[]
+    rawText: string
+    valid: boolean
+    message: string
+  }> = []
   for (let i = 0; i < images.length; i++) {
     onFileProgress?.(i + 1, images.length)
     const result = await recognizeMeterFromImage(images[i], onImageProgress)

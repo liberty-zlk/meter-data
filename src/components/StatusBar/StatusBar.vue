@@ -25,7 +25,9 @@ defineProps<{
       <span class="progress-text">{{ progress }}%</span>
     </div>
     <p v-if="statusText" class="status-text">
-      <span v-if="status === 'processing'" class="status-icon processing">⏳</span>
+      <span v-if="status === 'processing'" class="status-icon processing">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg>
+      </span>
       <span v-else-if="status === 'success'" class="status-icon success">✅</span>
       <span v-else-if="status === 'error'" class="status-icon error">❌</span>
       <span v-else class="status-icon">💡</span>
@@ -36,68 +38,85 @@ defineProps<{
 
 <style scoped>
 .status-bar {
-  padding: 12px 16px;
-  border-radius: 6px;
-  background: var(--bg-light, #f5f5f5);
-  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-light);
+  margin-bottom: 14px;
+  border: 1px solid var(--border-light);
+}
+
+.status-idle {
+  background: var(--bg-light);
+  border-left: 3px solid var(--text-tertiary);
 }
 
 .status-processing {
-  background: #eff6ff;
-  border-left: 3px solid var(--primary-color, #0070f3);
+  background: var(--primary-light);
+  border-left: 3px solid var(--primary-color);
 }
 
 .status-success {
-  background: #f0fdf4;
-  border-left: 3px solid var(--success-color, #10b981);
+  background: var(--success-light);
+  border-left: 3px solid var(--success-color);
 }
 
 .status-error {
-  background: #fef2f2;
-  border-left: 3px solid #dc2626;
+  background: var(--danger-light);
+  border-left: 3px solid var(--danger-color);
 }
 
 .progress-wrapper {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 8px;
 }
 
 .progress-bar {
   flex: 1;
-  height: 8px;
-  background: #e5e7eb;
-  border-radius: 4px;
+  height: 6px;
+  background: var(--border-color);
+  border-radius: 3px;
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  background: var(--primary-color, #0070f3);
-  border-radius: 4px;
+  background: var(--primary-color);
+  border-radius: 3px;
   transition: width 0.3s ease;
 }
 
+.status-processing .progress-fill {
+  background: linear-gradient(90deg, var(--primary-color), #60a5fa);
+}
+
+.status-success .progress-fill {
+  background: var(--success-color);
+}
+
 .progress-text {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--primary-color, #0070f3);
-  min-width: 40px;
+  color: var(--primary-color);
+  min-width: 36px;
   text-align: right;
+  font-family: var(--font-mono);
 }
 
 .status-text {
-  font-size: 14px;
-  color: var(--text-primary, #333);
+  font-size: 13px;
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   gap: 6px;
+  line-height: 1.5;
 }
 
 .status-icon.processing {
   animation: spin 1s linear infinite;
   display: inline-block;
+  color: var(--primary-color);
 }
 
 @keyframes spin {

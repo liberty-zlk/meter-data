@@ -63,18 +63,17 @@ export function useOCR() {
         fileStore.updateImageStatus(i, 'processing')
 
         try {
-          const { assetCodes, rawText, valid, message } = await recognizeMeterFromImage(
-            file,
-            (progress, stage) => {
+          const { assetCodes, moduleAssetCodes, rawText, valid, message } =
+            await recognizeMeterFromImage(file, (progress, stage) => {
               currentProgress.value = progress
               currentStage.value = stage
-            }
-          )
+            })
 
           const result: MeterRecognitionResult = {
             file,
             originalName: file.name,
             assetCodes,
+            moduleAssetCodes,
             userId: null,
             meterType: MeterType.UNKNOWN,
             renamedName: '',
@@ -83,9 +82,16 @@ export function useOCR() {
           }
 
           if (valid && assetCodes.length > 0) {
+            const moduleInfo =
+              moduleAssetCodes.length > 0 ? `，模块编号 [${moduleAssetCodes.join(', ')}]` : ''
             uiStore.addLog(
-              `  ✅ ${file.name}: 识别成功 [${assetCodes.join(', ')}]`,
+              `  ✅ ${file.name}: 识别成功 [${assetCodes.join(', ')}]${moduleInfo}`,
               'success'
+            )
+          } else if (moduleAssetCodes.length > 0) {
+            uiStore.addLog(
+              `  ℹ️ ${file.name}: 发现模块资产编号 [${moduleAssetCodes.join(', ')}]`,
+              'info'
             )
           } else {
             uiStore.addLog(`  ⚠️ ${file.name}: ${message}`, 'warn')
@@ -101,6 +107,7 @@ export function useOCR() {
             file,
             originalName: file.name,
             assetCodes: [],
+            moduleAssetCodes: [],
             userId: null,
             meterType: MeterType.UNKNOWN,
             renamedName: '',

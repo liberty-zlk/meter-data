@@ -18,6 +18,8 @@ export interface MeterRecognitionResult {
   originalName: string
   /** 识别到的资产编号列表（一张照片可能有多个电表） */
   assetCodes: string[]
+  /** 识别到的模块资产编号列表 */
+  moduleAssetCodes: string[]
   /** 匹配到的用户编号 */
   userId: string | null
   /** 电表类型 */
