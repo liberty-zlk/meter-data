@@ -4,10 +4,10 @@
 
 /** 电表类型枚举 */
 export enum MeterType {
-  NEW = 'new',           // 新表
-  OLD = 'old',           // 旧表
+  NEW = 'new', // 新表
+  OLD = 'old', // 旧表
   COMBINED = 'combined', // 新旧合表
-  UNKNOWN = 'unknown',   // 未识别
+  UNKNOWN = 'unknown', // 未识别
 }
 
 /** 单张电表照片的识别结果 */
@@ -48,8 +48,8 @@ export interface MatchRecord {
   newMeterUsage: string
   /** 新封印资产 */
   newSealAsset: string
-  /** 新/旧模块资产 */
-  newModuleAsset: string
+  /** 模块资产 */
+  moduleAsset: string
   /** 关联的文件名列表 */
   fileNames: string[]
 }

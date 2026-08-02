@@ -42,18 +42,31 @@ function getMeterTypeClass(type: MeterType): string {
             <th class="col-index">#</th>
             <th class="col-name">原文件名</th>
             <th class="col-code">资产编号</th>
+            <th class="col-module">模块资产</th>
             <th class="col-type">类型</th>
             <th class="col-user">用户编号</th>
             <th class="col-new-name">新文件名</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(item, index) in results" :key="index" :class="{ 'row-error': item.status === 'error' }">
+          <tr
+            v-for="(item, index) in results"
+            :key="index"
+            :class="{ 'row-error': item.status === 'error' }"
+          >
             <td class="col-index">{{ index + 1 }}</td>
             <td class="col-name" :title="item.originalName">{{ item.originalName }}</td>
             <td class="col-code">
               <code v-for="code in item.assetCodes" :key="code" class="asset-code">{{ code }}</code>
               <span v-if="item.assetCodes.length === 0" class="no-code">-</span>
+            </td>
+            <td class="col-module">
+              <template v-if="item.moduleAssetCodes.length > 0">
+                <code v-for="code in item.moduleAssetCodes" :key="code" class="module-code">{{
+                  code
+                }}</code>
+              </template>
+              <span v-else class="no-code">--</span>
             </td>
             <td class="col-type">
               <span class="type-tag" :class="getMeterTypeClass(item.meterType)">
@@ -144,6 +157,21 @@ function getMeterTypeClass(type: MeterType): string {
   display: inline-block;
   background: var(--primary-light);
   color: var(--primary-color);
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  margin-right: 4px;
+  font-family: var(--font-mono);
+}
+
+.col-module {
+  max-width: 220px;
+}
+
+.module-code {
+  display: inline-block;
+  background: var(--success-light);
+  color: var(--success-color);
   padding: 2px 7px;
   border-radius: var(--radius-sm);
   font-size: 12px;

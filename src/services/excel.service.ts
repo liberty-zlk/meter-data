@@ -50,10 +50,10 @@ const COLUMN_ALIASES: Record<string, string> = {
   // 新封印资产
   '新封印资产': 'newSealAsset',
   '封印资产': 'newSealAsset',
-  // 新/旧模块资产
-  '新模块资产': 'newModuleAsset',
-  '旧模块资产': 'oldModuleAsset',
-  '模块资产': 'newModuleAsset',
+  // 模块资产（兼容多种列名，统一映射到 moduleAsset）
+  '新模块资产': 'moduleAsset',
+  '旧模块资产': 'moduleAsset',
+  '模块资产': 'moduleAsset',
 }
 
 /**

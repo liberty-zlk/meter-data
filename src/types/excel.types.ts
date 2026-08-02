@@ -18,8 +18,8 @@ export interface ExcelRow {
   newMeterUsage?: string
   /** 新封印资产 */
   newSealAsset?: string
-  /** 新/旧模块资产 */
-  newModuleAsset?: string
+  /** 模块资产 */
+  moduleAsset?: string
   /** 原始行数据（保留所有列） */
   [key: string]: string | undefined
 }

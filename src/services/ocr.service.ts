@@ -168,6 +168,29 @@ class CodeExtractor {
       }
     }
 
+    // 跨行合并：处理 OCR 将一个模块编号拆分到多行的情况
+    // 例："资产编码：" 标签下被拆为 09001EM01008 / 622401660104 两行
+    const rawLines = text.split(/[\r\n]+/).map(l => l.replace(/[^0-9A-Za-z]/g, ''))
+    for (let i = 0; i < rawLines.length; i++) {
+      const line = rawLines[i]
+      // 仅处理以 09001EM 开头且长度不足的行（严格限定模块前缀，避免误拼 09001FE 等）
+      if (!/^09001EM/i.test(line) || line.length >= 24) continue
+
+      // 向后拼接后续短字母数字行，直到长度 ≥ 24
+      let combined = line
+      for (let j = i + 1; j < rawLines.length; j++) {
+        const next = rawLines[j]
+        if (!next || !/^[0-9A-Za-z]{1,20}$/.test(next)) break
+        combined += next
+        if (combined.length >= 24) break
+      }
+
+      const m = /09001EM\d{17}/i.exec(combined)
+      if (m) {
+        found.add(m[0].toUpperCase())
+      }
+    }
+
     const results = [...found]
     if (results.length > 0) {
       console.log('[模块编码提取] 提取到', results.length, '个模块资产编号:', results)

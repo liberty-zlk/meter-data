@@ -1,7 +1,7 @@
 /**
  * 新旧表匹配服务
  * 根据 OCR 识别出的资产编号与 Excel 表格中的数据进行匹配
- * 
+ *
  * 匹配规则：
  * - 照片资产编号 = Excel中的"资产编号"列 → 旧表
  * - 照片资产编号 = Excel中的"更换后资产号"列 → 新表
@@ -29,15 +29,36 @@ function normalizeCode(code: string): string {
 }
 
 /**
+ * 合并模块资产（来自 OCR 识别结果，去重）
+ * @param existing - 已累积的模块资产字符串（逗号分隔），可为 undefined
+ * @param codes - 本次识别到的模块资产列表
+ * @returns 去重合并后的逗号分隔字符串
+ */
+function mergeModuleAsset(existing: string | undefined, codes: string[]): string {
+  const set = new Set<string>()
+  if (existing) {
+    existing.split(/[,，]\s*/).forEach(s => {
+      const v = s.trim()
+      if (v) set.add(v)
+    })
+  }
+  codes.forEach(c => set.add(c))
+  return [...set].join(', ')
+}
+
+/**
  * 判断资产编号属于新表还是旧表
- * 
+ *
  * 匹配规则（精确匹配）：
  * - 资产编号匹配 Excel 中的 oldAssetCode（资产编号）→ 旧表
  * - 更换后资产号匹配 Excel 中的 newAssetCode（更换后资产号）→ 新表
  */
-function classifyAssetCode(rows: ExcelRow[], code: string): { type: 'new' | 'old' | 'unknown'; row: ExcelRow | null } {
+function classifyAssetCode(
+  rows: ExcelRow[],
+  code: string
+): { type: 'new' | 'old' | 'unknown'; row: ExcelRow | null } {
   const normalizedCode = normalizeCode(code)
-  
+
   if (!normalizedCode) {
     return { type: 'unknown', row: null }
   }
@@ -51,7 +72,7 @@ function classifyAssetCode(rows: ExcelRow[], code: string): { type: 'new' | 'old
       console.log('[匹配] 匹配到旧表，用户编号:', row.userId, '资产编号:', row.oldAssetCode)
       return { type: 'old', row }
     }
-    
+
     // 精确匹配新表（更换后资产号）
     const newCode = normalizeCode(row.newAssetCode || '')
     if (newCode && newCode === normalizedCode) {
@@ -135,8 +156,14 @@ export function matchAllResults(
   recognitionResults: MeterRecognitionResult[],
   excelRows: ExcelRow[]
 ): MatchRecord[] {
-  console.log('[匹配] 开始批量匹配，识别结果:', recognitionResults.length, '条，Excel数据:', excelRows.length, '行')
-  
+  console.log(
+    '[匹配] 开始批量匹配，识别结果:',
+    recognitionResults.length,
+    '条，Excel数据:',
+    excelRows.length,
+    '行'
+  )
+
   // 打印Excel数据供调试
   if (excelRows.length > 0) {
     console.log('[匹配] Excel列名映射:', Object.keys(excelRows[0]))
@@ -160,7 +187,7 @@ export function matchAllResults(
         newAssetCode: '',
         newMeterUsage: '',
         newSealAsset: '',
-        newModuleAsset: '',
+        moduleAsset: result.moduleAssetCodes.join(', '),
         fileNames: [result.renamedName || result.originalName],
       })
       continue
@@ -177,7 +204,7 @@ export function matchAllResults(
         newAssetCode: match.matchedRow?.newAssetCode || '',
         newMeterUsage: match.matchedRow?.newMeterUsage || '',
         newSealAsset: match.matchedRow?.newSealAsset || '',
-        newModuleAsset: match.matchedRow?.newModuleAsset || '',
+        moduleAsset: result.moduleAssetCodes.join(', '),
         fileNames: [],
       }
       userRecordMap.set(match.userId, existing)
@@ -187,14 +214,24 @@ export function matchAllResults(
     if (!existing.fileNames.includes(fileName)) {
       existing.fileNames.push(fileName)
     }
+    // 合并该照片识别到的模块资产编号
+    if (result.moduleAssetCodes.length > 0) {
+      existing.moduleAsset = mergeModuleAsset(existing.moduleAsset, result.moduleAssetCodes)
+    }
   }
 
   // 合并结果
   records.push(...userRecordMap.values())
-  
-  console.log('[匹配] 匹配完成，共', records.length, '条记录，其中',
-    records.filter(r => r.userId).length, '条已匹配',
-    records.filter(r => !r.userId).length, '条未匹配')
+
+  console.log(
+    '[匹配] 匹配完成，共',
+    records.length,
+    '条记录，其中',
+    records.filter(r => r.userId).length,
+    '条已匹配',
+    records.filter(r => !r.userId).length,
+    '条未匹配'
+  )
 
   return records
 }

@@ -34,10 +34,7 @@ export async function exportAsZip(
  * @param records - 匹配结果记录列表
  * @param fileName - Excel 文件名
  */
-export function exportReport(
-  records: MatchRecord[],
-  fileName: string = EXPORT_EXCEL_NAME
-): void {
+export function exportReport(records: MatchRecord[], fileName: string = EXPORT_EXCEL_NAME): void {
   // 构建表格数据
   const headers = [
     '用户编号',
@@ -47,7 +44,7 @@ export function exportReport(
     '新表资产编号',
     '新表使用量',
     '新封印资产',
-    '新/旧模块资产',
+    '模块资产',
     '关联文件',
   ]
 
@@ -59,7 +56,7 @@ export function exportReport(
     record.newAssetCode,
     record.newMeterUsage,
     record.newSealAsset,
-    record.newModuleAsset,
+    record.moduleAsset,
     record.fileNames.join(', '),
   ])
 

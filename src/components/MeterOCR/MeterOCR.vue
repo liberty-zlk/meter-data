@@ -140,6 +140,17 @@ function getStatusConfig() {
             <span v-else-if="result.status === 'error'" class="no-code error">识别失败</span>
             <span v-else class="no-code">未识别</span>
           </div>
+          <!-- 模块资产编号（存在时显示） -->
+          <div v-if="result.moduleAssetCodes.length > 0" class="result-module">
+            <span class="module-label">模块</span>
+            <code
+              v-for="code in result.moduleAssetCodes"
+              :key="code"
+              class="module-code"
+              :title="code"
+              >{{ code }}</code
+            >
+          </div>
         </div>
       </div>
     </div>
@@ -369,6 +380,35 @@ function getStatusConfig() {
 .asset-code {
   background: var(--primary-light);
   color: var(--primary-color);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  word-break: break-all;
+  line-height: 1.4;
+}
+
+/* 模块资产编号 */
+.result-module {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.module-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--success-color);
+  background: var(--success-light);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  line-height: 1.5;
+}
+
+.module-code {
+  background: var(--success-light);
+  color: var(--success-color);
   padding: 2px 6px;
   border-radius: var(--radius-sm);
   font-size: 11px;
